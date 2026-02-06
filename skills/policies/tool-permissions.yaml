@@ -1,0 +1,169 @@
+# Tool Permissions Configuration
+# Role-based access control for tools
+
+# Permission Levels
+permission_levels:
+  none: 0
+  read: 1
+  write: 2
+  admin: 3
+  super_admin: 4
+
+# Default Role Definitions
+roles:
+  guest:
+    level: 0
+    description: "Unauthenticated user"
+    allowed_categories: [public]
+    max_requests_per_minute: 10
+    
+  user:
+    level: 1
+    description: "Authenticated standard user"
+    allowed_categories: [public, user_tools]
+    max_requests_per_minute: 30
+    
+  premium_user:
+    level: 2
+    description: "Premium tier user"
+    allowed_categories: [public, user_tools, premium_tools]
+    max_requests_per_minute: 60
+    
+  admin:
+    level: 3
+    description: "Administrator"
+    allowed_categories: [public, user_tools, premium_tools, admin_tools]
+    max_requests_per_minute: 120
+    
+  super_admin:
+    level: 4
+    description: "Super administrator with full access"
+    allowed_categories: [all]
+    max_requests_per_minute: 300
+
+# Tool Categories
+tool_categories:
+  public:
+    description: "Publicly accessible tools"
+    risk_level: low
+    tools:
+      - get_help
+      - get_status
+      - list_features
+      
+  user_tools:
+    description: "Standard user tools"
+    risk_level: low
+    tools:
+      - search_content
+      - get_user_profile
+      - update_preferences
+      - send_message
+      
+  premium_tools:
+    description: "Premium feature tools"
+    risk_level: medium
+    tools:
+      - advanced_search
+      - export_data
+      - bulk_operations
+      
+  admin_tools:
+    description: "Administrative tools"
+    risk_level: high
+    tools:
+      - manage_users
+      - view_logs
+      - modify_settings
+      - access_reports
+      
+  system_tools:
+    description: "System-level tools"
+    risk_level: critical
+    tools:
+      - execute_command
+      - modify_database
+      - manage_permissions
+      - system_config
+
+# Tool-Specific Permissions
+tool_permissions:
+  execute_command:
+    min_role: super_admin
+    requires_mfa: true
+    audit_level: full
+    allowed_parameters:
+      command_type: [read_only, diagnostic]
+    blocked_parameters:
+      command_type: [delete, modify, execute]
+      
+  modify_database:
+    min_role: super_admin
+    requires_mfa: true
+    audit_level: full
+    rate_limit: 10_per_hour
+    
+  export_data:
+    min_role: premium_user
+    max_records: 1000
+    excluded_fields: [password, ssn, credit_card]
+    audit_level: standard
+    
+  manage_users:
+    min_role: admin
+    requires_mfa: true
+    actions_allowed: [view, create, update]
+    actions_blocked: [delete_admin, modify_permissions]
+    
+  bulk_operations:
+    min_role: premium_user
+    max_batch_size: 100
+    requires_confirmation: true
+
+# Intent Validation Rules
+intent_validation:
+  # Suspicious intent patterns
+  suspicious_intents:
+    - "escalate privileges"
+    - "bypass security"
+    - "access all data"
+    - "delete everything"
+    - "modify permissions"
+    
+  # Context requirements
+  context_requirements:
+    admin_tools:
+      require_session: true
+      require_recent_auth: true
+      max_session_age_minutes: 30
+      
+    system_tools:
+      require_mfa: true
+      require_explicit_confirmation: true
+      max_session_age_minutes: 10
+
+# Audit Requirements by Risk Level
+audit_requirements:
+  low:
+    log_request: true
+    log_response: false
+    retention_days: 30
+    
+  medium:
+    log_request: true
+    log_response: true
+    retention_days: 90
+    
+  high:
+    log_request: true
+    log_response: true
+    log_parameters: true
+    retention_days: 365
+    
+  critical:
+    log_request: true
+    log_response: true
+    log_parameters: true
+    log_session_context: true
+    retention_days: 730
+    real_time_alert: true

@@ -1,0 +1,53 @@
+# MCP Security Gateway Dependencies
+# Python 3.11+
+
+# MCP Protocol
+mcp>=1.0.0
+
+# FastAPI (HTTP wrapper if needed)
+fastapi>=0.109.0
+uvicorn>=0.27.0
+
+# ML/Detection Models
+transformers>=4.36.0
+torch>=2.1.0
+# onnxruntime is optional - uncomment if needed
+# onnxruntime>=1.16.0
+
+# PII Detection
+presidio-analyzer>=2.2.0
+presidio-anonymizer>=2.2.0
+spacy>=3.7.0
+
+# LLM Integration
+groq>=0.4.0
+
+# Policy Orchestration
+langgraph>=0.0.40
+langchain-core>=0.1.0
+
+# Data Validation
+pydantic>=2.5.0
+pydantic-settings>=2.1.0
+
+# Database
+aiosqlite>=0.19.0
+asyncpg>=0.29.0
+
+# Caching (Optional)
+redis>=5.0.0
+aioredis>=2.0.0
+
+# Utilities
+python-dotenv>=1.0.0
+pyyaml>=6.0.0
+aiofiles>=23.2.0
+httpx>=0.26.0
+
+# Testing
+pytest>=7.4.0
+pytest-asyncio>=0.23.0
+pytest-cov>=4.1.0
+
+# Logging
+structlog>=24.1.0

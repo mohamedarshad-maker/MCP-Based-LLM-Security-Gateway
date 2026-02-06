@@ -1,0 +1,73 @@
+# MCP Security Gateway - Docker Compose Configuration
+# Includes the security gateway, Redis cache, and monitoring
+
+version: '3.8'
+
+services:
+  # Main MCP Security Gateway
+  security-gateway:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: mcp-security-gateway
+    restart: unless-stopped
+    environment:
+      - GROQ_API_KEY=${GROQ_API_KEY}
+      - DATABASE_URL=sqlite+aiosqlite:///./data/security_gateway.db
+      - REDIS_URL=redis://redis:6379/0
+      - LOG_LEVEL=INFO
+      - TIER1_BLOCK_THRESHOLD=0.9
+      - TIER1_ALLOW_THRESHOLD=0.3
+    volumes:
+      - ./data:/app/data
+      - ./logs:/app/logs
+      - ./skills:/app/skills:ro
+    ports:
+      - "8000:8000"
+    depends_on:
+      - redis
+    networks:
+      - security-net
+    healthcheck:
+      test: ["CMD", "python", "-c", "import sys; sys.exit(0)"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+
+  # Redis Cache
+  redis:
+    image: redis:7-alpine
+    container_name: mcp-redis
+    restart: unless-stopped
+    command: redis-server --appendonly yes --maxmemory 256mb --maxmemory-policy allkeys-lru
+    volumes:
+      - redis-data:/data
+    ports:
+      - "6379:6379"
+    networks:
+      - security-net
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+  # Optional: Prometheus metrics exporter
+  # metrics:
+  #   image: prom/prometheus:latest
+  #   container_name: mcp-metrics
+  #   volumes:
+  #     - ./prometheus.yml:/etc/prometheus/prometheus.yml
+  #   ports:
+  #     - "9090:9090"
+  #   networks:
+  #     - security-net
+
+networks:
+  security-net:
+    driver: bridge
+
+volumes:
+  redis-data:
+    driver: local

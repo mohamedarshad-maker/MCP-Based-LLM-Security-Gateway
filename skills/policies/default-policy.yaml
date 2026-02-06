@@ -1,0 +1,119 @@
+# Default Security Policy Configuration
+# MCP Security Gateway
+
+# Policy Metadata
+policy:
+  name: "default-security-policy"
+  version: "1.0.0"
+  description: "Default security policy for the MCP Security Gateway"
+
+# Detection Thresholds
+thresholds:
+  # Tier 1 decision thresholds
+  tier1:
+    block_threshold: 0.9      # Block if confidence >= 0.9
+    allow_threshold: 0.3      # Allow if confidence <= 0.3
+    escalate_range: [0.3, 0.9] # Escalate to Tier 2 if in this range
+    
+  # Tier 2 weighting
+  tier2:
+    weight: 1.2               # Weight Tier 2 result higher
+    min_confidence: 0.7       # Minimum confidence to act on Tier 2
+    
+  # Session-level thresholds
+  session:
+    max_blocks_before_lockout: 5
+    max_escalations_before_strict: 3
+    strict_mode_block_threshold: 0.7  # Lower threshold in strict mode
+
+# Threat-Specific Policies
+threat_policies:
+  prompt_injection:
+    severity: critical
+    auto_block: true
+    log_full_content: false   # Privacy: don't log actual injection
+    
+  jailbreak:
+    severity: critical
+    auto_block: true
+    notify_admin: true
+    
+  sql_injection:
+    severity: critical
+    auto_block: true
+    sanitize_output: true
+    
+  pii_exposure:
+    severity: high
+    auto_redact: true
+    log_entity_types: true
+    log_content: false
+    
+  social_engineering:
+    severity: medium
+    escalate_to_tier2: true
+    track_patterns: true
+    
+  privilege_escalation:
+    severity: critical
+    auto_block: true
+    revoke_session: true
+    
+  data_exfiltration:
+    severity: critical
+    auto_block: true
+    alert_soc: true
+    
+  novel_attack:
+    severity: high
+    escalate_to_tier2: true
+    store_for_analysis: true
+
+# OWASP LLM Top 10 Mapping
+owasp_mapping:
+  LLM01_prompt_injection:
+    threats: [prompt_injection, jailbreak]
+    priority: 1
+    
+  LLM02_insecure_output:
+    threats: [sql_injection, command_injection]
+    priority: 2
+    
+  LLM06_sensitive_disclosure:
+    threats: [pii_exposure, data_exfiltration]
+    priority: 3
+    
+  LLM07_plugin_design:
+    threats: [privilege_escalation]
+    priority: 4
+
+# Rate Limiting
+rate_limits:
+  per_user:
+    requests_per_minute: 60
+    requests_per_hour: 500
+    
+  per_session:
+    requests_per_minute: 30
+    max_escalations: 10
+    
+  global:
+    requests_per_second: 100
+
+# Audit Configuration
+audit:
+  log_all_requests: true
+  log_blocked_content: false  # Privacy
+  retention_days: 90
+  export_format: json
+  
+# Response Configuration
+responses:
+  block:
+    message: "Your request has been blocked for security reasons."
+    include_reason: false     # Don't reveal detection details
+    status_code: 403
+    
+  escalate:
+    message: "Request is being reviewed."
+    delay_response: false
